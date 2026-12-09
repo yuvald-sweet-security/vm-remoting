@@ -112,17 +112,28 @@ impl Vmrun {
     }
 }
 
+// `format_strings` reflows these literals across `\r\n` escapes, which changes the scripts.
+#[rustfmt::skip]
 fn scripts(command: &str, prefix: &str, elevated: bool) -> (String, String) {
     let preflight = if elevated {
-        "$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())\r\nif (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Fusion command did not receive an administrator token' }\r\n"
+        "$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())\r\n\
+         if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Fusion command did not receive an administrator token' }\r\n"
     } else {
         ""
     };
     let ps = format!(
-        "\u{feff}$ErrorActionPreference = 'Stop'\r\n[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)\r\n{preflight}$global:LASTEXITCODE = 0\r\n{command}\r\nif (-not $?) {{ if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; exit 1 }}\r\nexit $LASTEXITCODE\r\n"
+        "\u{feff}$ErrorActionPreference = 'Stop'\r\n\
+         [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)\r\n\
+         {preflight}$global:LASTEXITCODE = 0\r\n\
+         {command}\r\n\
+         if (-not $?) {{ if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; exit 1 }}\r\n\
+         exit $LASTEXITCODE\r\n"
     );
     let cmd = format!(
-        "@echo off\r\nC:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{prefix}.ps1\" >\"{prefix}.out\" 2>\"{prefix}.err\"\r\necho %errorlevel% >\"{prefix}.status.tmp\"\r\nmove /y \"{prefix}.status.tmp\" \"{prefix}.status\" >nul\r\n"
+        "@echo off\r\n\
+         C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{prefix}.ps1\" >\"{prefix}.out\" 2>\"{prefix}.err\"\r\n\
+         echo %errorlevel% >\"{prefix}.status.tmp\"\r\n\
+         move /y \"{prefix}.status.tmp\" \"{prefix}.status\" >nul\r\n"
     );
     (ps, cmd)
 }
@@ -158,7 +169,10 @@ async fn run_with_vm(vm: &Vmrun, config: &FusionTarget, command: &str) -> Result
     }
     let result = execute(vm, command, &prefix, local.path(), config).await;
     let code = result.with_context(|| {
-        format!("Fusion transport failed; the guest command may still be running. Guest files preserved at {prefix}.*")
+        format!(
+            "Fusion transport failed; the guest command may still be running. Guest files \
+             preserved at {prefix}.*"
+        )
     })?;
     for suffix in [
         ".ps1",

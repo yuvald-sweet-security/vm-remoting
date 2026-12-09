@@ -1,6 +1,6 @@
 [package]
 name = "vm-remoting-mcp"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2024"
 description = "MCP server exposing a multi-backend remoting dispatcher (Hyper-V / Fusion / SSH / WSL) as Model Context Protocol tools"
 license = "MIT"
@@ -9,7 +9,7 @@ repository = "https://github.com/yuvald-sweet-security/vm-remoting"
 [dependencies]
 anyhow = "1"
 indexmap = { version = "2", features = ["serde"] }
-rmcp = { version = "1.8.0", features = [
+rmcp = { version = "3.12.1", features = [
     "server",
     "macros",
     "transport-io",

@@ -925,7 +925,7 @@ impl VmServer {
         } else {
             render_list(&cfg)
         };
-        Ok(CallToolResult::success(vec![Content::text(text)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
     #[tool(
@@ -951,7 +951,7 @@ impl VmServer {
 
         if args.background {
             let id = self.start_job(target, &name, &args.command).await?;
-            return Ok(CallToolResult::success(vec![Content::text(format!(
+            return Ok(CallToolResult::success(vec![ContentBlock::text(format!(
                 "{name}$ {}\n\nstarted background job {id}\n\nPoll it with job_output(job_id: \
                  \"{id}\"); stop it with job_stop. Its output is captured as it runs.",
                 args.command
@@ -1004,7 +1004,7 @@ impl VmServer {
             .collect();
         drop(jobs);
 
-        Ok(CallToolResult::success(vec![Content::text(
+        Ok(CallToolResult::success(vec![ContentBlock::text(
             render_job_list(&rows, args.target.as_deref(), pruned),
         )]))
     }
@@ -1052,7 +1052,7 @@ impl VmServer {
         if signalled {
             tokio::time::sleep(Duration::from_millis(200)).await;
         }
-        Ok(CallToolResult::success(vec![Content::text(
+        Ok(CallToolResult::success(vec![ContentBlock::text(
             render_job_stop(&job, signalled),
         )]))
     }
@@ -1119,9 +1119,9 @@ fn render_output(
     let body = format!("{target}$ {command}\n\n{out}\n\n{exit}");
 
     if timed_out.is_none() && matches!(code, Some(0)) {
-        CallToolResult::success(vec![Content::text(body)])
+        CallToolResult::success(vec![ContentBlock::text(body)])
     } else {
-        CallToolResult::error(vec![Content::text(body)])
+        CallToolResult::error(vec![ContentBlock::text(body)])
     }
 }
 
@@ -1234,9 +1234,9 @@ fn render_job_detail(job: &Job, tail: u32) -> CallToolResult {
     });
 
     if matches!(state, JobState::Exited(c) if c != Some(0)) {
-        CallToolResult::error(vec![Content::text(body)])
+        CallToolResult::error(vec![ContentBlock::text(body)])
     } else {
-        CallToolResult::success(vec![Content::text(body)])
+        CallToolResult::success(vec![ContentBlock::text(body)])
     }
 }
 
@@ -1272,8 +1272,8 @@ fn render_job_stop(job: &Job, signalled: bool) -> String {
 
 #[tool_handler]
 impl ServerHandler for VmServer {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new(
                 env!("CARGO_PKG_NAME"),
                 env!("CARGO_PKG_VERSION"),
